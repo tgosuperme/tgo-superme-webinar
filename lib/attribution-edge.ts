@@ -122,7 +122,7 @@ export function mergeAttribution(
 }
 
 /**
- * One Razorpay note value, guaranteed valid JSON under 256 characters. It
+ * One metadata value, guaranteed valid JSON under 256 characters. It
  * shortens the LONGEST value until the object fits and never slices the
  * serialised string, which would make every field in the note unreadable.
  */

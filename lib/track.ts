@@ -66,7 +66,7 @@ export function trackInitiateCheckout(person: Person) {
   ga4AddPaymentInfo({ value: PRICE_EUR, currency: CURRENCY });
 }
 
-/* GA4 only. Meta's Purchase comes from the Razorpay webhook. */
+/* GA4 only, keyed on the Stripe session id the webhook also uses. Meta's Purchase comes from the webhook. */
 export function trackPurchase(transactionId: string) {
   once(`purchase_${transactionId}`, () => ga4Purchase({ transactionId, ...money }));
 }

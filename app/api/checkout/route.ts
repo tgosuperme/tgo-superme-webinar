@@ -2,18 +2,21 @@ import crypto from 'crypto';
 
 import { NextResponse } from 'next/server';
 
+import { WORKSHOP_NAME } from '@/app/_landing/offer';
 import { ATTR_COOKIE, packJsonNote, readAttrCookie } from '@/lib/attribution-edge';
 import { CHECKOUT_CONFIG, isTestMode } from '@/lib/checkout-config';
 import { readClientIp, readClientUserAgent, readRequestCookie } from '@/lib/request-signals';
+import { getStripe, siteOrigin, stripeConfigured } from '@/lib/stripe';
 
 /**
- * Creates the Razorpay order the browser then pays. The notes are the only
- * carrier to the webhook, and this is the last request the buyer's own
- * browser makes, so IP, user agent and cookies are read HERE.
- *
- * Razorpay allows 15 note keys at 256 chars each and REJECTS the order past
- * either limit. One key per field; the three bundles go through packJsonNote.
+ * Creates the Stripe Checkout Session the buyer is redirected to. The session
+ * metadata is the only carrier to the webhook, and this is the last request the
+ * buyer's own browser makes, so IP, user agent and cookies are read HERE.
+ * Same keys the order notes used, so lib/order-notes reads them unchanged.
  */
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 const truncate = (v: unknown, max = 256) => {
   const s = v == null ? '' : String(v);
@@ -21,9 +24,12 @@ const truncate = (v: unknown, max = 256) => {
 };
 
 export async function POST(req: Request) {
-  const { keyId, keySecret } = CHECKOUT_CONFIG.razorpay;
-  if (!keyId || !keySecret) {
-    console.error('[create-order] Razorpay keys not configured');
+  if (!stripeConfigured()) {
+    console.error(
+      process.env.STRIPE_SECRET_KEY?.trim()
+        ? '[checkout] STRIPE_SECRET_KEY is set but malformed: it must start with sk_test_, sk_live_ or rk_'
+        : '[checkout] STRIPE_SECRET_KEY is not set',
+    );
     return NextResponse.json({ ok: false, reason: 'not-configured' }, { status: 503 });
   }
 
@@ -60,13 +66,13 @@ export async function POST(req: Request) {
   const fbclid = truncate(body.fbclid, 200) || truncate(edge.fbclid, 200);
   const utmOf = (bodyVal: string | undefined, edgeVal: string | undefined) => truncate(bodyVal, 100) || truncate(edgeVal, 100);
 
-  /* Fourteen keys. UTM caps follow TGO's convention (source = placement,
-     medium/campaign/content = Meta names, term = ad id): 20/55/55/55/25. */
-  const notes: Record<string, string> = {
+  /* Stripe allows 50 keys of up to 500 characters; these stay far inside it. */
+  const metadata: Record<string, string> = {
     kind: CHECKOUT_CONFIG.orderKind,
     lead_id: leadId,
     name: truncate(`${firstName} ${lastName}`.trim()),
     email: truncate(email),
+    ph: phone,
     cust: packJsonNote({
       fn: truncate(firstName, 40),
       ln: truncate(lastName, 40),
@@ -95,53 +101,42 @@ export async function POST(req: Request) {
     lp: landingUrl,
   };
 
-  for (const [k, v] of Object.entries(notes)) {
-    if (v.length > 256) {
-      console.error(`[create-order] note "${k}" over 256 chars (${v.length}), trimming`);
-      notes[k] = v.slice(0, 256);
-    }
-  }
-  if (Object.keys(notes).length > 15) {
-    console.error('[create-order] notes over Razorpay 15-key cap', Object.keys(notes).length);
-  }
+  const origin = siteOrigin(req);
 
   try {
-    const res = await fetch('https://api.razorpay.com/v1/orders', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}`,
-      },
-      body: JSON.stringify({
-        /* Priced on the server from offer.ts, never from the request body. */
-        amount: CHECKOUT_CONFIG.amountMinor,
-        currency: CHECKOUT_CONFIG.currency,
-        receipt: `${CHECKOUT_CONFIG.receiptPrefix}${Date.now()}`,
-        notes,
-      }),
+    const session = await getStripe().checkout.sessions.create({
+      mode: 'payment',
+      locale: 'fr',
+      customer_email: email,
+      client_reference_id: leadId,
+      /* Priced on the server from offer.ts, never from the request body.
+         Payment methods come from the Stripe dashboard settings. */
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: CHECKOUT_CONFIG.currency.toLowerCase(),
+            unit_amount: CHECKOUT_CONFIG.amountMinor,
+            product_data: { name: WORKSHOP_NAME },
+          },
+        },
+      ],
+      metadata,
+      /* kind + lead id on the PaymentIntent too, so a payment found in the
+         dashboard can be traced back to this funnel. */
+      payment_intent_data: { metadata: { kind: CHECKOUT_CONFIG.orderKind, lead_id: leadId }, description: WORKSHOP_NAME },
+      success_url: `${origin}/thank-you?p={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/checkout`,
     });
 
-    const order = await res.json();
-    if (!res.ok || !order?.id) {
-      const err = order?.error ?? {};
-      console.error(
-        `[create-order] razorpay rejected http=${res.status} code=${err.code ?? '?'} ` +
-          `step=${err.step ?? '?'} field=${err.field ?? '-'} desc=${err.description ?? JSON.stringify(order)}`,
-      );
+    if (!session.url) {
+      console.error(`[checkout] session ${session.id} came back without a url`);
       return NextResponse.json({ ok: false, reason: 'gateway' }, { status: 502 });
     }
 
-    return NextResponse.json({
-      ok: true,
-      leadId,
-      isTest: isTestMode(),
-      orderId: order.id,
-      amount: order.amount,
-      currency: order.currency,
-      keyId,
-    });
+    return NextResponse.json({ ok: true, leadId, isTest: isTestMode(), url: session.url });
   } catch (e) {
-    console.error('[create-order] failed', e);
-    return NextResponse.json({ ok: false, reason: 'network' }, { status: 502 });
+    console.error('[checkout] stripe session failed', e);
+    return NextResponse.json({ ok: false, reason: 'gateway' }, { status: 502 });
   }
 }

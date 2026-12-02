@@ -15,10 +15,10 @@ export const CHECKOUT_CONFIG = {
   /* GA4 item name and the Pabbly `product` column only. Never sent to Meta. */
   contentName: WORKSHOP_NAME,
   itemId: 'superme-webinar-ecrans',
-  /* Written into notes.kind by create-order and matched by the webhook, which
-     ignores every other payment on the Razorpay account. */
+  /* Written into the session metadata `kind` by /api/checkout and matched by
+     the webhook, which ignores every other payment on SuperMe's Stripe
+     account (it also runs their other products). */
   orderKind: 'superme_webinar_ecrans',
-  receiptPrefix: 'smw_',
   merchantName: 'SuperMe',
   fallbackEventSourceUrl: SITE_ORIGIN,
   meta: {
@@ -26,15 +26,13 @@ export const CHECKOUT_CONFIG = {
     accessToken: process.env.META_CAPI_ACCESS_TOKEN ?? '',
     testEventCode: process.env.META_CAPI_TEST_EVENT_CODE ?? '',
   },
-  razorpay: {
-    keyId: process.env.RAZORPAY_KEY_ID ?? '',
-    keySecret: process.env.RAZORPAY_KEY_SECRET ?? '',
-    /* Settings > Webhooks, not the API Keys page. */
-    webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET ?? '',
+  stripe: {
+    /* Developers > Webhooks > the endpoint's signing secret (whsec_), not the API key. */
+    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? '',
   },
 } as const;
 
 export const capiReady = () => Boolean(CHECKOUT_CONFIG.meta.pixelId && CHECKOUT_CONFIG.meta.accessToken);
 
 export const isTestMode = () =>
-  CHECKOUT_CONFIG.razorpay.keyId.startsWith('rzp_test_') || Boolean(CHECKOUT_CONFIG.meta.testEventCode);
+  (process.env.STRIPE_SECRET_KEY ?? '').trim().startsWith('sk_test_') || Boolean(CHECKOUT_CONFIG.meta.testEventCode);

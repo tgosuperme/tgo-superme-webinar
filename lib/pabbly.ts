@@ -1,8 +1,8 @@
 /**
- * Pabbly Connect: the fulfilment hand-off, fired from the Razorpay webhook
+ * Pabbly Connect: the fulfilment hand-off, fired from the Stripe webhook
  * only. It also carries the Meta match keys, because this is the one place
  * an unhashed record of the sale exists. Never throws; the caller still
- * returns 200 so Razorpay does not retry and double-count.
+ * returns 200 so Stripe does not retry and double-count.
  *
  * Every key is present on every call, empty where unknown: Pabbly builds its
  * field map from the first payload it sees. Never remove a mapped key.

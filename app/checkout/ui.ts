@@ -38,7 +38,7 @@ export const CHECKOUT_UI = {
     generic: 'Le paiement n’a pas pu démarrer. Veuillez réessayer.',
   },
   busy: 'Ouverture du paiement…',
-  pointers: ['Paiement sécurisé par Razorpay', 'Connexion chiffrée SSL', 'Paiement unique'],
+  pointers: ['Paiement sécurisé par Stripe', 'Connexion chiffrée SSL', 'Paiement unique'],
   consentBefore: 'En continuant, vous acceptez les ',
   consentTerms: 'conditions générales',
   consentMiddle: ' et la ',

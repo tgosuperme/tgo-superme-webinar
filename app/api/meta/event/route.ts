@@ -5,7 +5,7 @@ import { OCCUPATIONS, sendCapiEvent, sha256Hex, type Occupation, type SendableEv
 import { readClientIp, readClientUserAgent } from '@/lib/request-signals';
 
 /* The pre-payment events only. Purchase is deliberately absent: it comes from
-   the Razorpay webhook, so this public route can never forge a sale. */
+   the Stripe webhook, so this public route can never forge a sale. */
 const ALLOWED: SendableEvent[] = ['ViewContent', 'AddToCart', 'InitiateCheckout', 'QualifiedLead'];
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');

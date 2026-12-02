@@ -1,7 +1,7 @@
 /**
  * The buyer's IP and user agent, read from request headers. Only meaningful
- * on a request the buyer's own browser made (create-order, /api/meta/event):
- * on the Razorpay webhook these headers describe Razorpay.
+ * on a request the buyer's own browser made (/api/checkout, /api/meta/event):
+ * on the Stripe webhook these headers describe Stripe.
  */
 
 const IP_HEADERS = ['cf-connecting-ip', 'x-vercel-forwarded-for', 'x-real-ip'] as const;

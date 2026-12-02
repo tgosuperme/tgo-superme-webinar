@@ -16,33 +16,6 @@ import { trackCheckoutArrival, trackInitiateCheckout } from '@/lib/track';
 
 import { CHECKOUT_UI as T, COUNTRIES, OCCUPATION_OPTIONS } from './ui';
 
-declare global {
-  interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
-  }
-}
-
-const RZP_SDK = 'https://checkout.razorpay.com/v1/checkout.js';
-
-function loadRazorpay(): Promise<boolean> {
-  return new Promise((resolve) => {
-    if (typeof window === 'undefined') return resolve(false);
-    if (window.Razorpay) return resolve(true);
-    const existing = document.querySelector<HTMLScriptElement>(`script[src="${RZP_SDK}"]`);
-    if (existing) {
-      existing.addEventListener('load', () => resolve(true));
-      existing.addEventListener('error', () => resolve(false));
-      return;
-    }
-    const el = document.createElement('script');
-    el.src = RZP_SDK;
-    el.async = true;
-    el.onload = () => resolve(true);
-    el.onerror = () => resolve(false);
-    document.body.appendChild(el);
-  });
-}
-
 type Fields = {
   firstName: string;
   lastName: string;
@@ -80,6 +53,14 @@ export default function CheckoutPage() {
     if (arrived.current) return;
     arrived.current = true;
     trackCheckoutArrival();
+  }, []);
+
+  /* Back from Stripe's page can restore this page from the bfcache with the
+     pay button still busy. */
+  useEffect(() => {
+    const reset = (e: PageTransitionEvent) => e.persisted && setBusy(false);
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
   }, []);
 
   const dockRef = useRef<HTMLDivElement>(null);
@@ -136,40 +117,20 @@ export default function CheckoutPage() {
     trackInitiateCheckout(person);
 
     try {
-      const sdk = await loadRazorpay();
-      if (!sdk) throw new Error('sdk');
-
-      const res = await fetch('/api/razorpay/create-order', {
+      const res = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ ...person, dialCode: dial, ...collectSignals() }),
       });
-      const order = await res.json();
-      if (!res.ok || !order?.ok) {
+      const session = await res.json();
+      if (!res.ok || !session?.ok || !session.url) {
         setBusy(false);
-        setFailed(order?.reason === 'not-configured' ? T.errors.notConfigured : T.errors.generic);
+        setFailed(session?.reason === 'not-configured' ? T.errors.notConfigured : T.errors.generic);
         return;
       }
-
-      const rzp = new window.Razorpay!({
-        key: order.keyId,
-        order_id: order.orderId,
-        amount: order.amount,
-        currency: order.currency,
-        name: LEGAL.brand,
-        description: WORKSHOP_NAME,
-        prefill: { name: `${person.firstName} ${person.lastName}`, email: person.email, contact: `+${e164}` },
-        /* Stops Razorpay overwriting our prefill with a remembered customer
-           on a shared device. */
-        readonly: { email: true, contact: true },
-        theme: { color: '#053279' },
-        modal: { ondismiss: () => setBusy(false) },
-        /* Navigation only. Purchase belongs to the webhook. */
-        handler: (r: { razorpay_payment_id: string }) => {
-          window.location.href = `/thank-you?p=${encodeURIComponent(r.razorpay_payment_id)}`;
-        },
-      });
-      rzp.open();
+      /* Stripe's hosted page. It returns to /thank-you?p=<session id>;
+         Purchase itself belongs to the webhook. busy stays on while leaving. */
+      window.location.href = session.url;
     } catch {
       setBusy(false);
       setFailed(T.errors.generic);

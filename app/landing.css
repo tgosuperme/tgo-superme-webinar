@@ -202,8 +202,11 @@
   background: #fff; border: 1px solid var(--sky-line); border-radius: 50px; padding: 6px 12px;
   font-size: 11px; font-weight: 800; letter-spacing: .14em; color: var(--cyan-ink);
 }
-.bonus-frame { width: 100%; aspect-ratio: 800 / 610; display: grid; place-items: center; }
-.bonus-frame img { width: 100%; height: 100%; object-fit: contain; }
+/* Fixed frame for every bonus visual. The image is pinned inside it, because an
+   aspect-ratio box otherwise grows to fit tall content (the portrait phone in
+   bonus 2 stretched its card). */
+.bonus-frame { position: relative; width: 100%; aspect-ratio: 800 / 610; min-height: 0; overflow: hidden; }
+.bonus-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .bonus-copy { flex: 1; padding: 18px 12px 14px; text-align: center; }
 .bonus-copy h3 { margin: 0 0 9px; font-family: var(--fh); font-weight: 800; font-size: 19px; letter-spacing: -.04em; line-height: 1.25; color: #071a45; }
 .bonus-copy p { margin: 0 auto; max-width: 32ch; font-size: 14.5px; line-height: 1.55; color: #5b6e88; }

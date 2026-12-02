@@ -1,7 +1,7 @@
 /**
- * Reads the buyer context back out of a Razorpay order's notes.
+ * Reads the buyer context back out of a Stripe Checkout Session's metadata.
  *
- * create-order writes ONE KEY PER FIELD plus three small packJsonNote bundles
+ * /api/checkout writes ONE KEY PER FIELD plus three small packJsonNote bundles
  * (cust, meta, utm), so an oversized value can only ever cost its own field.
  * Email, phone, timestamp, payment id, order id and amount are not carried:
  * the webhook payload already has them.

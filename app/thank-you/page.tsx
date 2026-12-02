@@ -81,7 +81,7 @@ function ThankYou() {
           <p className="ty-sub">{T.sub}</p>
           {paymentId && (
             <p className="ty-receipt">
-              {T.receipt} : <b>{paymentId}</b>
+              {T.receipt} : <b>{paymentId.slice(-10).toUpperCase()}</b>
             </p>
           )}
         </section>
