@@ -1,0 +1,24 @@
+{
+  "name": "tgo-superme-webinar",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SuperMe: atelier parental de 2 heures en direct (écrans), French paid live workshop funnel.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "type-check": "tsc --noEmit --incremental false"
+  },
+  "dependencies": {
+    "next": "^15.5.18",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.6.3"
+  }
+}
