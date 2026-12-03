@@ -6,7 +6,8 @@ import { EARLYBIRD } from '@/app/_landing/offer';
 
 /* One shared clock for every countdown on the page, so they cannot drift
    apart. The deadline is stamped on first view and persisted, exactly as the
-   client's HTML did. Client-side only: nothing on the server enforces it. */
+   client's HTML did. At zero the launch price shows as extended ("prolongé")
+   and nothing locks: buying is never blocked (Atul, 2026-12-03). */
 
 const FULL = Math.ceil(EARLYBIRD.durationMs / 1000);
 

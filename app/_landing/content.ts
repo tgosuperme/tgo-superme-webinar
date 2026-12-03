@@ -190,6 +190,5 @@ export const FAQ = {
 /* The source's countdown and expiry labels. */
 export const EARLYBIRD_COPY = {
   running: 'Fin du tarif de lancement dans',
-  ended: 'Tarif de lancement expiré',
-  endedOffer: 'Offre de lancement terminée',
+  ended: 'Tarif de lancement prolongé',
 } as const;

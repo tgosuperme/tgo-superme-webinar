@@ -4,14 +4,13 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Countdown } from '@/app/_landing/book';
-import { BONUSES, EARLYBIRD_COPY } from '@/app/_landing/content';
+import { BONUSES } from '@/app/_landing/content';
 import { Icon } from '@/app/_landing/icons';
 import { LEGAL } from '@/app/_landing/legal';
 import { CTA_LABEL, EVENT_DATE, EVENT_DAY, PRICE, WORKSHOP_NAME } from '@/app/_landing/offer';
 import { Brand } from '@/components/Brand';
 import { SiteFooter } from '@/components/SiteFooter';
 import { collectSignals } from '@/lib/client-signals';
-import { useEarlybird } from '@/lib/earlybird';
 import { trackCheckoutArrival, trackInitiateCheckout } from '@/lib/track';
 
 import { CHECKOUT_UI as T, COUNTRIES, OCCUPATION_OPTIONS } from './ui';
@@ -46,7 +45,6 @@ export default function CheckoutPage() {
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState('');
-  const { ended } = useEarlybird();
 
   const arrived = useRef(false);
   useEffect(() => {
@@ -97,7 +95,6 @@ export default function CheckoutPage() {
     e?.preventDefault();
     setTouched(true);
     setFailed('');
-    if (ended) return;
     if (!valid) {
       document.getElementById('checkout-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
@@ -138,7 +135,7 @@ export default function CheckoutPage() {
   };
 
   const bad = (k: keyof typeof v) => touched && !v[k];
-  const payLabel = ended ? EARLYBIRD_COPY.endedOffer : busy ? T.busy : CTA_LABEL;
+  const payLabel = busy ? T.busy : CTA_LABEL;
 
   return (
     <div className="co" style={dockHeight ? { paddingBottom: dockHeight } : undefined}>
@@ -269,9 +266,9 @@ export default function CheckoutPage() {
               </label>
             </div>
 
-            <button type="submit" className="btn cta co-pay" disabled={busy || ended}>
+            <button type="submit" className="btn cta co-pay" disabled={busy}>
               {payLabel}
-              {!busy && !ended && (
+              {!busy && (
                 <span className="arrow" aria-hidden>
                   →
                 </span>
@@ -320,7 +317,7 @@ export default function CheckoutPage() {
           <small>{T.totalToday}</small>
           <b>{PRICE}</b>
         </div>
-        <button type="button" className="btn cta" disabled={busy || ended} onClick={() => startPayment()}>
+        <button type="button" className="btn cta" disabled={busy} onClick={() => startPayment()}>
           {payLabel}
         </button>
       </div>
