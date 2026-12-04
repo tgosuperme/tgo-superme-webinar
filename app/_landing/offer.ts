@@ -3,7 +3,7 @@
 /* Guard on a positive number: .env.example ships every key blank, and
    Number('') is 0, which would advertise and charge 0 € without an error. */
 const RAW = Number(process.env.NEXT_PUBLIC_PRICE_EUR);
-export const PRICE_EUR = Number.isFinite(RAW) && RAW > 0 ? RAW : 9;
+export const PRICE_EUR = Number.isFinite(RAW) && RAW > 0 ? RAW : 9.99;
 export const PRICE_CENTS = Math.round(PRICE_EUR * 100);
 export const CURRENCY = 'EUR';
 export const PRICE = `${PRICE_EUR.toLocaleString('fr-FR')} €`;
